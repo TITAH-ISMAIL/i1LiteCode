@@ -4,6 +4,8 @@ A local, single-user web client, backed by a Node.js
 BFF (Fastify), SQLite, and a local [OpenCode](https://opencode.ai) server
 (V2 API via `@opencode/client`). SolidJS + Tailwind CSS v4 frontend.
 
+![i1LiteCode screenshot](screenshots/screenshot-2026-12-20_19-32-49.png)
+
 ## Architecture
 
 ```
