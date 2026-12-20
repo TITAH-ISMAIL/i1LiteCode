@@ -1,0 +1,28 @@
+{
+  "name": "@i1litecode/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@i1litecode/shared": "*",
+    "@tailwindcss/vite": "^4.1.17",
+    "dompurify": "^3.3.0",
+    "highlight.js": "^11.11.1",
+    "lucide-solid": "^0.555.0",
+    "markdown-it": "^14.1.0",
+    "solid-js": "^1.9.9",
+    "tailwindcss": "^4.1.17"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.4",
+    "vite-plugin-solid": "^2.11.10"
+  }
+}
