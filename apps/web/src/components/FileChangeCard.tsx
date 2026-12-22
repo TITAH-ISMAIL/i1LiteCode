@@ -388,7 +388,7 @@ export function FileChangeCard(props: FileChangeCardProps) {
           <span class="min-w-0 flex-1">
             <span class="flex min-w-0 items-center gap-2">
               <span
-                class="truncate font-mono text-[12px] font-medium text-[#ededed]"
+                class="truncate font-mono text-[13px] font-medium text-[#ededed]"
                 title={primaryPath()}
               >
                 {primaryDisplay() || "File change"}
@@ -399,7 +399,7 @@ export function FileChangeCard(props: FileChangeCardProps) {
                 </span>
               </Show>
             </span>
-            <span class="mt-0.5 block truncate text-[10.5px] text-[#7a7a7a]">{sublabel()}</span>
+            <span class="mt-0.5 block truncate text-[11.5px] text-[#7a7a7a]">{sublabel()}</span>
           </span>
 
           <span class="flex shrink-0 items-center gap-2 pr-1">
@@ -447,7 +447,7 @@ export function FileChangeCard(props: FileChangeCardProps) {
         <div class="border-t border-[#181818]">
           <Show when={errorMessage()}>
             <div class="p-2.5">
-              <div class="flex items-start gap-2 rounded-lg border border-red/20 bg-red/[0.06] px-2.5 py-2 text-[11.5px] leading-relaxed text-red/90">
+              <div class="flex items-start gap-2 rounded-lg border border-red/20 bg-red/[0.06] px-2.5 py-2 text-[12.5px] leading-relaxed text-red/90">
                 <AlertCircle size={13} class="mt-0.5 shrink-0" />
                 <span class="min-w-0 break-words">{errorMessage()}</span>
               </div>
@@ -463,10 +463,10 @@ export function FileChangeCard(props: FileChangeCardProps) {
                   <Show
                     when={fallbackJson()}
                     fallback={
-                      <div class="px-3 py-3 text-[11.5px] text-ink-faint">No code preview available.</div>
+                      <div class="px-3 py-3 text-[12.5px] text-ink-faint">No code preview available.</div>
                     }
                   >
-                    <pre class="max-h-[260px] overflow-auto whitespace-pre-wrap break-words bg-[#070707] p-3 font-mono text-[11px] leading-relaxed text-ink-faint scrollbar-thin">
+                    <pre class="max-h-[260px] overflow-auto whitespace-pre-wrap break-words bg-[#070707] p-3 font-mono text-[12.5px] leading-relaxed text-ink-faint scrollbar-thin">
                       {fallbackJson()}
                     </pre>
                   </Show>

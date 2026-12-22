@@ -6,7 +6,7 @@ import { z } from "zod";
 
 export type ThreadStatus = "idle" | "working" | "error" | "interrupted" | "missing";
 export type AccessMode = "full" | "ask";
-export type RightPanelTab = "changes" | "git" | "terminal";
+export type RightPanelTab = "changes" | "git" | "terminal" | "browser";
 
 export interface ModelRef {
   id: string;

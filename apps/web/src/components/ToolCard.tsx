@@ -200,13 +200,13 @@ function GenericToolCard(props: { part: ToolPart }) {
         </span>
         <span class="min-w-0 flex-1">
           <span class="flex items-center gap-1.5">
-            <span class="shrink-0 text-[12px] font-medium text-ink-dim">{meta().label}</span>
+            <span class="shrink-0 text-[13px] font-medium text-ink-dim">{meta().label}</span>
             <Show when={props.part.name}>
-              <span class="shrink-0 font-mono text-[10px] text-ink-ghost">{props.part.name}</span>
+              <span class="shrink-0 font-mono text-[10.5px] text-ink-ghost">{props.part.name}</span>
             </Show>
           </span>
           <Show when={summary()}>
-            <span class="mt-0.5 block truncate font-mono text-[11px] text-ink-faint">{summary()}</span>
+            <span class="mt-0.5 block truncate font-mono text-[12px] text-ink-faint">{summary()}</span>
           </Show>
         </span>
 
@@ -216,11 +216,11 @@ function GenericToolCard(props: { part: ToolPart }) {
           </Show>
           <Show when={status() === "running"}>
             <LoaderCircle size={13} class="animate-spin text-accent" />
-            <span class="hidden text-[10.5px] text-ink-faint sm:inline">Running</span>
+            <span class="hidden text-[11.5px] text-ink-faint sm:inline">Running</span>
           </Show>
           <Show when={status() === "completed"}>
             <Show when={duration()}>
-              <span class="text-[10.5px] tabular-nums text-ink-ghost">{duration()}</span>
+              <span class="text-[11.5px] tabular-nums text-ink-ghost">{duration()}</span>
             </Show>
             <Check size={13.5} class="text-green/80" />
           </Show>
@@ -238,10 +238,10 @@ function GenericToolCard(props: { part: ToolPart }) {
         <div class="border-t border-line-soft/80 bg-app-950/40">
           <Show when={status() !== "streaming" && inputBody()}>
             <div class="px-3 py-2.5">
-              <div class="mb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
+              <div class="mb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
                 {command() ? "Command" : "Input"}
               </div>
-              <pre class="max-h-[190px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-soft bg-app-950/70 p-2.5 font-mono text-[11.5px] leading-relaxed text-ink-dim scrollbar-thin">
+              <pre class="max-h-[190px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-soft bg-app-950/70 p-2.5 font-mono text-[12.5px] leading-relaxed text-ink-dim scrollbar-thin">
                 <Show when={command()} fallback={inputBody()}>
                   <span class="select-none text-ink-ghost">$ </span>
                   {command()}
@@ -252,10 +252,10 @@ function GenericToolCard(props: { part: ToolPart }) {
 
           <Show when={status() === "streaming"}>
             <div class="px-3 py-2.5">
-              <div class="mb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
+              <div class="mb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
                 Input
               </div>
-              <pre class="max-h-[160px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-soft bg-app-950/70 p-2.5 font-mono text-[11.5px] leading-relaxed text-ink-faint scrollbar-thin">
+              <pre class="max-h-[160px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-soft bg-app-950/70 p-2.5 font-mono text-[12.5px] leading-relaxed text-ink-faint scrollbar-thin">
                 {(props.part.state.status === "streaming" ? props.part.state.input : "") || "…"}
               </pre>
             </div>
@@ -263,7 +263,7 @@ function GenericToolCard(props: { part: ToolPart }) {
 
           <Show when={status() === "error"}>
             <div class="px-3 pb-3">
-              <div class="flex items-start gap-2 rounded-lg border border-red/20 bg-red/[0.06] px-2.5 py-2 text-[12px] leading-relaxed text-red/90">
+              <div class="flex items-start gap-2 rounded-lg border border-red/20 bg-red/[0.06] px-2.5 py-2 text-[13px] leading-relaxed text-red/90">
                 <AlertCircle size={13.5} class="mt-0.5 shrink-0" />
                 <span class="min-w-0 break-words">{errorMessage()}</span>
               </div>
@@ -272,7 +272,7 @@ function GenericToolCard(props: { part: ToolPart }) {
 
           <Show when={bodyText()}>
             <div class="px-3 pb-3">
-              <div class="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
+              <div class="mb-1 flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
                 <span>{status() === "running" ? "Live output" : "Output"}</span>
                 <Show when={bodyText().length > maxBodyChars}>
                   <button
@@ -284,14 +284,14 @@ function GenericToolCard(props: { part: ToolPart }) {
                   </button>
                 </Show>
               </div>
-              <pre class="max-h-[280px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-soft bg-app-950/70 p-2.5 font-mono text-[11.5px] leading-relaxed text-ink-dim scrollbar-thin">
+              <pre class="max-h-[280px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-soft bg-app-950/70 p-2.5 font-mono text-[12.5px] leading-relaxed text-ink-dim scrollbar-thin">
                 {displayedBody()}
               </pre>
             </div>
           </Show>
 
           <Show when={status() === "completed" && !inputBody() && !bodyText()}>
-            <div class="px-3 py-3 text-[12px] text-ink-faint">Completed with no output.</div>
+            <div class="px-3 py-3 text-[13px] text-ink-faint">Completed with no output.</div>
           </Show>
         </div>
       </Show>

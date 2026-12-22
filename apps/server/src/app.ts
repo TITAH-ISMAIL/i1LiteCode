@@ -9,6 +9,7 @@ import { Repo } from "./db/repo.js";
 import { EventBridge } from "./events/bridge.js";
 import { errorMessage, errorStatus, HttpError } from "./http.js";
 import { gateway, type OpenCodeGateway } from "./opencode/gateway.js";
+import { registerBrowserRoutes } from "./routes/browser.js";
 import { registerProjectRoutes } from "./routes/projects.js";
 import { registerSystemRoutes } from "./routes/system.js";
 import { registerThreadRoutes } from "./routes/threads.js";
@@ -53,6 +54,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
 
   await registerSystemRoutes(app, ctx);
   await registerProjectRoutes(app, ctx);
+  await registerBrowserRoutes(app);
   await registerThreadRoutes(app, ctx);
 
   const shouldServeStatic = options.serveStatic ?? (config.isProduction || fs.existsSync(path.join(config.webDist, "index.html")));

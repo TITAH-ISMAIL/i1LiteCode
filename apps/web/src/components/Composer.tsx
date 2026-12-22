@@ -20,6 +20,7 @@ import {
   Search,
   Square,
   Terminal,
+  X,
 } from "lucide-solid";
 import { api } from "../lib/api";
 import { shortPath } from "../lib/format";
@@ -35,6 +36,7 @@ import {
   opencode,
   projectForThread,
   selectThread,
+  setRightPanel,
   settings,
   updateDraftLocal,
 } from "../stores/app";
@@ -45,6 +47,16 @@ import {
   sendPrompt,
   stopThread,
 } from "../stores/chat";
+import {
+  activeAnnotationId,
+  annotationsForKey,
+  clearAnnotations,
+  composerKey,
+  focusAnnotation,
+  formatAnnotationsForPrompt,
+  removeAnnotation,
+  retagAnnotations,
+} from "../stores/browser";
 import { toastError } from "../stores/toasts";
 import { AccessPicker, AgentPicker, ModelPicker, VariantPicker } from "./Pickers";
 
@@ -92,6 +104,8 @@ export function Composer(props: ComposerProps) {
   };
 
   const trimmed = () => text().trim();
+  const annotationKey = () => composerKey(props.thread?.id ?? null);
+  const annotationItems = createMemo(() => annotationsForKey(annotationKey()));
   const connected = () => opencode().state === "connected";
   const working = () => props.thread?.status === "working";
   const sendingHere = () => Boolean(props.thread && chat.sending && chat.threadId === props.thread.id);
@@ -295,7 +309,7 @@ export function Composer(props: ComposerProps) {
   };
 
   const canSubmit = () => {
-    if (!trimmed()) return false;
+    if (!trimmed() && annotationItems().length === 0) return false;
     if (!connected()) return false;
     if (isHome()) return !homeSubmitting();
     return !sendingHere() && !working();
@@ -303,7 +317,9 @@ export function Composer(props: ComposerProps) {
 
   const submit = async () => {
     if (!canSubmit()) return;
-    const value = trimmed();
+    const key = annotationKey();
+    const attached = annotationItems().slice();
+    const value = trimmed() || (attached.length ? "Please look at the annotated browser elements." : "");
     const command = parseCommand();
     const thread = props.thread;
 
@@ -317,13 +333,17 @@ export function Composer(props: ComposerProps) {
           agent: agent(),
           accessMode: accessMode(),
         });
+        const annotated = command ? value : formatAnnotationsForPrompt(value, attached, key);
+        retagAnnotations(key, created.id);
         prepareNewThreadChat(created);
         setLocalText("");
         selectThread(created.id, { url: "replace" });
         if (command) {
           void sendCommand(created, command.name, command.args, value);
         } else {
-          void sendPrompt(created, value);
+          void sendPrompt(created, annotated, { restoreText: value }).then((ok) => {
+            if (ok) clearAnnotations(created.id);
+          });
         }
       } catch (error) {
         toastError(error, "Could not start thread");
@@ -337,7 +357,9 @@ export function Composer(props: ComposerProps) {
     if (command) {
       await sendCommand(thread, command.name, command.args, value);
     } else {
-      await sendPrompt(thread, value);
+      const annotated = formatAnnotationsForPrompt(value, attached, key);
+      const ok = await sendPrompt(thread, annotated, { restoreText: value });
+      if (ok) clearAnnotations(key);
     }
     textareaRef?.focus();
   };
@@ -424,7 +446,7 @@ export function Composer(props: ComposerProps) {
   const sendDisabledReason = () => {
     if (sendingHere()) return "Sending…";
     if (!connected()) return "OpenCode is disconnected";
-    if (!trimmed()) return "Write a message first";
+    if (!trimmed() && annotationItems().length === 0) return "Write a message first";
     if (working()) return "Agent is working";
     return "";
   };
@@ -434,7 +456,7 @@ export function Composer(props: ComposerProps) {
       {/* Slash command menu */}
       <Show when={slashOpen()}>
         <div class="menu-surface absolute bottom-full left-0 z-30 mb-2 w-full max-w-[480px] animate-scale-in overflow-hidden">
-          <div class="flex items-center gap-1.5 border-b border-line-soft px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
+          <div class="flex items-center gap-1.5 border-b border-line-soft px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
             <Terminal size={11} />
             Commands
           </div>
@@ -454,9 +476,9 @@ export function Composer(props: ComposerProps) {
                     /
                   </span>
                   <span class="min-w-0 flex-1">
-                    <span class="block font-mono text-[12px] font-medium text-ink">/{command.name}</span>
+                    <span class="block font-mono text-[13px] font-medium text-ink">/{command.name}</span>
                     <Show when={command.description}>
-                      <span class="block truncate text-[11px] text-ink-faint">{command.description}</span>
+                      <span class="block truncate text-[12px] text-ink-faint">{command.description}</span>
                     </Show>
                   </span>
                   <ChevronRight size={12} class="shrink-0 text-ink-ghost" />
@@ -464,7 +486,7 @@ export function Composer(props: ComposerProps) {
               )}
             </For>
           </div>
-          <div class="flex items-center justify-between border-t border-line-soft px-3 py-1.5 text-[10px] text-ink-ghost">
+          <div class="flex items-center justify-between border-t border-line-soft px-3 py-1.5 text-[11px] text-ink-ghost">
             <span>↑↓ navigate · ↵ insert · esc close</span>
           </div>
         </div>
@@ -473,22 +495,22 @@ export function Composer(props: ComposerProps) {
       {/* File mention menu */}
       <Show when={fileOpen()}>
         <div class="menu-surface absolute bottom-full left-0 z-30 mb-2 w-full max-w-[480px] animate-scale-in overflow-hidden">
-          <div class="flex items-center gap-1.5 border-b border-line-soft px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
+          <div class="flex items-center gap-1.5 border-b border-line-soft px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-ghost">
             <Search size={11} />
             Mention a file
-            <span class="ml-auto font-mono text-[10px] font-normal normal-case tracking-normal text-ink-faint">
+            <span class="ml-auto font-mono text-[11px] font-normal normal-case tracking-normal text-ink-faint">
               {directory() ? shortPath(directory()!) : "scratch"}
             </span>
           </div>
           <div class="max-h-[260px] overflow-y-auto p-1.5 scrollbar-thin">
             <Show when={fileLoading() && fileResults().length === 0}>
-              <div class="flex items-center gap-2 px-2 py-3 text-[12px] text-ink-faint">
+              <div class="flex items-center gap-2 px-2 py-3 text-[13px] text-ink-faint">
                 <LoaderCircle size={13} class="animate-spin" />
                 Searching files…
               </div>
             </Show>
             <Show when={!fileLoading() && fileResults().length === 0 && fileSearchedQuery() === mentionMatch()?.query}>
-              <div class="px-2 py-4 text-center text-[12px] text-ink-faint">
+              <div class="px-2 py-4 text-center text-[13px] text-ink-faint">
                 No files match “{mentionMatch()?.query}”.
               </div>
             </Show>
@@ -514,12 +536,12 @@ export function Composer(props: ComposerProps) {
                       <FileCode size={13} class="shrink-0 text-ink-faint" />
                     </Show>
                   </Show>
-                  <span class="truncate font-mono text-[12px] text-ink">{entry.path}</span>
+                  <span class="truncate font-mono text-[13px] text-ink">{entry.path}</span>
                 </button>
               )}
             </For>
           </div>
-          <div class="flex items-center justify-between border-t border-line-soft px-3 py-1.5 text-[10px] text-ink-ghost">
+          <div class="flex items-center justify-between border-t border-line-soft px-3 py-1.5 text-[11px] text-ink-ghost">
             <span>↑↓ navigate · ↵ insert · esc close</span>
           </div>
         </div>
@@ -531,6 +553,52 @@ export function Composer(props: ComposerProps) {
           focused() ? "border-[#2c2c2c]" : "border-[#1c1c1c]"
         }`}
       >
+        <Show when={annotationItems().length > 0}>
+          <div class="flex flex-wrap items-center gap-1.5 px-3 pb-1 pt-2.5" data-testid="composer-annotations">
+            <For each={annotationItems()}>
+              {(annotation, index) => (
+                <div
+                  class={`inline-flex max-w-[280px] items-center gap-1 rounded-lg border py-1 pl-1 pr-1 transition ${
+                    activeAnnotationId() === annotation.id
+                      ? "border-amber/40 bg-amber/[0.08]"
+                      : "border-[#2a2a2a] bg-[#111] hover:border-[#3a3a3a]"
+                  }`}
+                  data-testid="annotation-chip"
+                >
+                  <button
+                    type="button"
+                    class="flex min-w-0 items-center gap-1.5 text-left"
+                    title={`${annotation.selector}${annotation.text ? `\n${annotation.text}` : ""}${
+                      annotation.note.trim() ? `\nNote: ${annotation.note.trim()}` : ""
+                    }`}
+                    onClick={() => {
+                      setRightPanel("browser");
+                      focusAnnotation(annotation.id);
+                    }}
+                  >
+                    <span class="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-amber px-1 text-[10.5px] font-semibold leading-none tabular-nums text-black">
+                      {index() + 1}
+                    </span>
+                    <span class="truncate font-mono text-[11.5px] text-ink-dim">
+                      {annotation.tag}
+                      {annotation.text ? ` · ${annotation.text}` : annotation.selector}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-ink-ghost transition hover:bg-white/[0.08] hover:text-ink"
+                    title="Remove annotation"
+                    aria-label="Remove annotation"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => removeAnnotation(annotation.id)}
+                  >
+                    <X size={11} />
+                  </button>
+                </div>
+              )}
+            </For>
+          </div>
+        </Show>
         <textarea
           ref={textareaRef}
           rows={1}
@@ -543,7 +611,7 @@ export function Composer(props: ComposerProps) {
                 : "Ask a follow-up or describe the next change…"
           }
           class={`block max-h-[260px] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1.5 text-[#f5f5f5] outline-none placeholder:font-normal placeholder:text-[#9c9c9c] scrollbar-thin ${
-            props.variant === "home" ? "min-h-[66px] text-[14px] leading-relaxed" : "min-h-[52px] text-[13.5px] leading-relaxed"
+            props.variant === "home" ? "min-h-[66px] text-[15px] leading-relaxed" : "min-h-[56px] text-[15px] leading-relaxed"
           }`}
           aria-label="Message"
           data-testid="composer-input"

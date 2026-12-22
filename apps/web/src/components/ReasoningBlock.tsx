@@ -28,7 +28,7 @@ export function ReasoningBlock(props: ReasoningBlockProps) {
     <div class="my-1.5 rounded-lg border border-line-soft/80 bg-app-900/40">
       <button
         type="button"
-        class="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-ink-faint transition hover:text-ink-dim"
+        class="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[12.5px] text-ink-faint transition hover:text-ink-dim"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open()}
       >
@@ -41,7 +41,7 @@ export function ReasoningBlock(props: ReasoningBlockProps) {
       </button>
       <Show when={open() && props.text.trim()}>
         <div class="border-t border-line-soft/70 px-3 py-2.5">
-          <div class="whitespace-pre-wrap break-words text-[12px] leading-relaxed text-ink-faint">
+          <div class="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-ink-faint">
             {props.text}
           </div>
         </div>

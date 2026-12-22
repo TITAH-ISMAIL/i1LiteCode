@@ -197,6 +197,7 @@ export async function sendPrompt(
   options: {
     skills?: Array<{ id: string; name?: string }>;
     files?: Array<{ uri: string; name?: string; description?: string }>;
+    restoreText?: string;
   } = {},
 ): Promise<boolean> {
   const text = rawText.trim();
@@ -232,7 +233,7 @@ export async function sendPrompt(
     setChat("messages", (messages) => messages.filter((message) => message.id !== localId));
     const message = error instanceof Error ? error.message : "Could not send message";
     setChat("error", message);
-    void restoreDraft(thread.id, text);
+    void restoreDraft(thread.id, options.restoreText ?? text);
     toastError(error, "Message failed to send");
     // Re-sync the thread in case the optimistic server-side status needs rolling back.
     try {

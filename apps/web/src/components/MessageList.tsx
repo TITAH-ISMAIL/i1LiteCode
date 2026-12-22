@@ -169,8 +169,8 @@ export function MessageList(props: MessageListProps) {
           <Show when={!loading()}>
             <Show when={visible().length === 0 && !working()}>
               <div class="flex flex-1 flex-col items-center justify-center py-20 text-center">
-                <p class="text-[13.5px] font-medium text-ink-dim">No messages yet</p>
-                <p class="mt-1 text-[12px] text-ink-faint">
+                <p class="text-[15px] font-medium text-ink-dim">No messages yet</p>
+                <p class="mt-1 text-[13px] text-ink-faint">
                   Send a prompt below to start the conversation.
                 </p>
               </div>
@@ -200,13 +200,13 @@ export function MessageList(props: MessageListProps) {
                   <span class="typing-dot [animation-delay:150ms]" />
                   <span class="typing-dot [animation-delay:300ms]" />
                 </span>
-                <span class="shimmer-text text-[12px]">Working…</span>
+                <span class="shimmer-text text-[13.5px]">Working…</span>
               </div>
             </Show>
 
             {/* Auto-retry notice */}
             <Show when={chat.retry}>
-              <div class="mt-5 flex items-start gap-2.5 rounded-xl border border-amber/20 bg-amber/[0.05] px-3.5 py-3 text-[12px] text-amber/90">
+              <div class="mt-5 flex items-start gap-2.5 rounded-xl border border-amber/20 bg-amber/[0.05] px-3.5 py-3 text-[13px] text-amber/90">
                 <LoaderCircle size={14} class="mt-0.5 shrink-0 animate-spin" />
                 <span class="min-w-0 break-words leading-relaxed">{chat.retry}</span>
               </div>
@@ -220,8 +220,8 @@ export function MessageList(props: MessageListProps) {
               >
                 <AlertCircle size={15} class="mt-0.5 shrink-0 text-red" />
                 <div class="min-w-0 flex-1">
-                  <p class="text-[12.5px] font-medium text-red">Something went wrong</p>
-                  <p class="mt-0.5 break-words whitespace-pre-wrap text-[12px] leading-relaxed text-ink-dim">
+                  <p class="text-[13.5px] font-medium text-red">Something went wrong</p>
+                  <p class="mt-0.5 break-words whitespace-pre-wrap text-[13px] leading-relaxed text-ink-dim">
                     {chat.error}
                   </p>
                 </div>
@@ -242,7 +242,7 @@ export function MessageList(props: MessageListProps) {
       <Show when={showJump()}>
         <button
           type="button"
-          class="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-line bg-app-850/95 px-3 py-1.5 text-[11.5px] font-medium text-ink-dim shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur transition hover:border-line-strong hover:text-ink"
+          class="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-line bg-app-850/95 px-3 py-1.5 text-[12px] font-medium text-ink-dim shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur transition hover:border-line-strong hover:text-ink"
           onClick={() => {
             setAutoScroll(true);
             scrollToBottom("smooth");

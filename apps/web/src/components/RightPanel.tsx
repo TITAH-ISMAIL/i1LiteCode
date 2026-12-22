@@ -14,6 +14,7 @@ import {
   Diff,
   FolderPlus,
   GitBranch,
+  Globe,
   GitBranchPlus,
   GitCommitHorizontal,
   LoaderCircle,
@@ -37,6 +38,8 @@ import {
   setRightPanel,
 } from "../stores/app";
 import { toast, toastError } from "../stores/toasts";
+import { reloadBrowser } from "../stores/browser";
+import { BrowserPanel } from "./BrowserPanel";
 import { DiffViewer } from "./CodeView";
 
 type DiffMode = "working" | "branch" | "committed";
@@ -154,7 +157,8 @@ export function RightPanel() {
   const thread = () => selectedThread();
   const tab = () => rightPanel() ?? "changes";
   const hasSessionChanges = () => Boolean(thread()?.sessionId);
-  const showWorkspace = () => Boolean(project()) || (tab() === "changes" && hasSessionChanges());
+  const showWorkspace = () =>
+    tab() === "browser" || Boolean(project()) || (tab() === "changes" && hasSessionChanges());
 
   const [diffs, setDiffs] = createSignal<FileDiffT[]>([]);
   const [diffMode, setDiffMode] = createSignal<DiffMode>("working");
@@ -250,6 +254,7 @@ export function RightPanel() {
   const refreshActive = () => {
     if (tab() === "changes") void loadDiffs();
     else if (tab() === "git") void loadVcs();
+    else if (tab() === "browser") reloadBrowser();
     else void loadScripts();
   };
 
@@ -452,10 +457,11 @@ export function RightPanel() {
     }
   };
 
-  const tabs: Array<{ id: "changes" | "git" | "terminal"; label: string; icon: any }> = [
+  const tabs: Array<{ id: "changes" | "git" | "terminal" | "browser"; label: string; icon: any }> = [
     { id: "changes", label: "Changes", icon: Diff },
     { id: "git", label: "Git", icon: GitBranch },
     { id: "terminal", label: "Scripts", icon: SquareTerminal },
+    { id: "browser", label: "Browser", icon: Globe },
   ];
 
   const busy = () => creatingBranch() || committing() || Boolean(switchingTo());
@@ -496,7 +502,9 @@ export function RightPanel() {
             </For>
           </div>
           <span class="min-w-0 flex-1 truncate text-[11px] text-ink-ghost" title={project()?.path ?? ""}>
-            {project()?.name ?? (tab() === "changes" && hasSessionChanges() ? "Session changes" : "No project")}
+            {tab() === "browser"
+              ? "Browser"
+              : (project()?.name ?? (tab() === "changes" && hasSessionChanges() ? "Session changes" : "No project"))}
           </span>
           <button type="button" class="icon-btn !h-7 !w-7" title="Refresh" aria-label="Refresh panel" onClick={refreshActive}>
             <RefreshCw size={13.5} class={cn((diffLoading() || vcsLoading() || scriptsLoading()) && "animate-spin")} />
@@ -506,7 +514,12 @@ export function RightPanel() {
           </button>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto p-3 scrollbar-thin">
+        <div
+          class={cn(
+            "min-h-0 flex-1 scrollbar-thin",
+            tab() === "browser" ? "flex flex-col overflow-hidden" : "overflow-y-auto p-3",
+          )}
+        >
           <Show when={!showWorkspace()}>
             <div class="space-y-2.5">
               <SectionEmpty
@@ -824,6 +837,11 @@ export function RightPanel() {
                   {project() ? shortPath(project()!.path) : ""}
                 </p>
               </div>
+            </Show>
+
+            {/* ------------------------------- Browser ------------------------------- */}
+            <Show when={tab() === "browser"}>
+              <BrowserPanel />
             </Show>
 
             {/* ------------------------------- Scripts ------------------------------- */}

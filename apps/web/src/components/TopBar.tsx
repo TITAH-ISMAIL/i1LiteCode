@@ -8,6 +8,7 @@ import {
   GitBranch,
   GitBranchPlus,
   GitFork,
+  Globe,
   Laptop,
   LoaderCircle,
   PanelBottom,
@@ -133,7 +134,7 @@ export function TopBar() {
     }
   };
 
-  const togglePanel = (tab: "changes" | "git" | "terminal") => {
+  const togglePanel = (tab: "changes" | "git" | "terminal" | "browser") => {
     setWsOpen(false);
     setRightPanel(rightPanel() === tab ? null : tab);
   };
@@ -488,6 +489,14 @@ export function TopBar() {
             testId="toggle-git"
           >
             <GitBranch size={16} />
+          </TopBarButton>
+          <TopBarButton
+            title="Browser"
+            active={rightPanel() === "browser"}
+            onClick={() => togglePanel("browser")}
+            testId="toggle-browser"
+          >
+            <Globe size={16} />
           </TopBarButton>
         </div>
 

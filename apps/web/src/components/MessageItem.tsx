@@ -17,6 +17,7 @@ import { api } from "../lib/api";
 import { formatCost, formatDuration, titleCase } from "../lib/format";
 import { projectForThread, selectThread, upsertThreadLocal } from "../stores/app";
 import { editPrompt } from "../stores/chat";
+import { parseAnnotationsFromMessage } from "../stores/browser";
 import { toast, toastError } from "../stores/toasts";
 import { Markdown } from "./Markdown";
 import { ReasoningBlock } from "./ReasoningBlock";
@@ -88,7 +89,9 @@ function UserMessage(props: { message: SessionMessage; thread: ThreadDTO | null 
   const [editing, setEditing] = createSignal(false);
   const [editDraft, setEditDraft] = createSignal("");
   const [saving, setSaving] = createSignal(false);
-  const text = () => props.message.text ?? "";
+  const parsed = createMemo(() => parseAnnotationsFromMessage(props.message.text ?? ""));
+  const text = () => parsed().text;
+  const sentAnnotations = () => parsed().annotations;
   const isLocal = () => props.message.id.startsWith("local_");
   const canFork = () => Boolean(props.thread?.sessionId) && !isLocal() && props.thread?.status !== "working";
   const canEdit = () => canFork() && !saving();
@@ -145,14 +148,39 @@ function UserMessage(props: { message: SessionMessage; thread: ThreadDTO | null 
       <Show
         when={editing()}
         fallback={
-          <div class="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-line bg-app-800/90 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
-            {text()}
+          <div class="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-line bg-app-800/90 px-4 py-3 text-[15px] leading-relaxed text-ink shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
+            <Show when={sentAnnotations().length > 0}>
+              <div class="mb-1.5 flex flex-wrap gap-1.5 whitespace-normal" data-testid="message-annotations">
+                <For each={sentAnnotations()}>
+                  {(annotation) => (
+                    <span
+                      class="inline-flex max-w-[280px] items-center gap-1.5 rounded-lg border border-line-soft bg-app-950/60 py-1 pl-1 pr-2 text-[11.5px] font-normal text-ink-dim"
+                      title={`${annotation.url}\n${annotation.selector}${
+                        annotation.note ? `\nNote: ${annotation.note}` : ""
+                      }`}
+                    >
+                      <span class="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-amber px-1 text-[10.5px] font-semibold leading-none tabular-nums text-black">
+                        {annotation.index}
+                      </span>
+                      <span class="truncate font-mono">
+                        {annotation.tag}
+                        {annotation.text ? ` · ${annotation.text}` : ` · ${annotation.selector}`}
+                      </span>
+                      <Show when={annotation.note}>
+                        <span class="truncate text-ink-faint">— {annotation.note}</span>
+                      </Show>
+                    </span>
+                  )}
+                </For>
+              </div>
+            </Show>
+            <Show when={text()}>{text()}</Show>
           </div>
         }
       >
         <div class="w-full max-w-[88%] rounded-2xl rounded-br-md border border-amber/30 bg-app-800/90 p-2 shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
           <textarea
-            class="min-h-[76px] w-full resize-y rounded-xl bg-transparent px-1.5 py-1 text-[13.5px] leading-relaxed text-ink outline-none placeholder:text-ink-ghost"
+            class="min-h-[84px] w-full resize-y rounded-xl bg-transparent px-1.5 py-1 text-[15px] leading-relaxed text-ink outline-none placeholder:text-ink-ghost"
             value={editDraft()}
             rows={3}
             disabled={saving()}
@@ -176,11 +204,11 @@ function UserMessage(props: { message: SessionMessage; thread: ThreadDTO | null 
             }}
           />
           <div class="mt-1.5 flex items-center justify-between gap-2 border-t border-line-soft/70 px-1 pt-2">
-            <span class="text-[10.5px] text-ink-ghost">Rewinds to this message and restarts from the edited prompt.</span>
+            <span class="text-[11.5px] text-ink-ghost">Rewinds to this message and restarts from the edited prompt.</span>
             <div class="flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                class="flex h-7 items-center rounded-lg px-2 text-[11.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink disabled:opacity-40"
+                class="flex h-7 items-center rounded-lg px-2 text-[12.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink disabled:opacity-40"
                 disabled={saving()}
                 onClick={cancelEdit}
               >
@@ -188,7 +216,7 @@ function UserMessage(props: { message: SessionMessage; thread: ThreadDTO | null 
               </button>
               <button
                 type="button"
-                class="flex h-7 items-center gap-1.5 rounded-lg border border-amber/30 bg-amber/[0.12] px-2.5 text-[11.5px] font-medium text-amber transition hover:bg-amber/[0.2] disabled:opacity-40"
+                class="flex h-7 items-center gap-1.5 rounded-lg border border-amber/30 bg-amber/[0.12] px-2.5 text-[12.5px] font-medium text-amber transition hover:bg-amber/[0.2] disabled:opacity-40"
                 disabled={saving() || !editDraft().trim()}
                 onClick={() => void saveEdit()}
                 data-testid="edit-message-save"
@@ -206,36 +234,36 @@ function UserMessage(props: { message: SessionMessage; thread: ThreadDTO | null 
         <div class="flex items-center gap-0.5 pr-1 opacity-60 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <button
             type="button"
-            class="flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink"
+            class="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink"
             title="Copy message"
             onClick={() => void handleCopy()}
           >
-            <Show when={copied()} fallback={<Copy size={11.5} />}>
-              <Check size={11.5} class="text-green" />
+            <Show when={copied()} fallback={<Copy size={12.5} />}>
+              <Check size={12.5} class="text-green" />
             </Show>
             Copy
           </button>
           <Show when={canEdit()}>
             <button
               type="button"
-              class="flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink disabled:opacity-40"
+              class="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink disabled:opacity-40"
               title="Edit this message and restart from here"
               onClick={beginEdit}
               data-testid="edit-message-button"
             >
-              <Pencil size={11.5} />
+              <Pencil size={12.5} />
               Edit
             </button>
           </Show>
           <Show when={canFork()}>
             <button
               type="button"
-              class="flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink disabled:opacity-40"
+              class="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink disabled:opacity-40"
               title="Fork a new thread from before this message"
               disabled={forking()}
               onClick={() => void forkBefore()}
             >
-              <GitFork size={11.5} />
+              <GitFork size={12.5} />
               Fork from here
             </button>
           </Show>
@@ -326,12 +354,12 @@ function AssistantMessage(props: {
               <div class="flex items-start gap-2">
                 <TriangleAlert size={14} class="mt-0.5 shrink-0 text-red" />
                 <div class="min-w-0 flex-1">
-                  <p class="text-[12.5px] font-medium text-red">{errorTitle(props.message.error?.type)}</p>
-                  <p class="mt-1 break-words whitespace-pre-wrap text-[12px] leading-relaxed text-ink-dim">
+                  <p class="text-[13.5px] font-medium text-red">{errorTitle(props.message.error?.type)}</p>
+                  <p class="mt-1 break-words whitespace-pre-wrap text-[13px] leading-relaxed text-ink-dim">
                     {errorMessage() || "The model request failed."}
                   </p>
                   <Show when={errorHint(props.message.error?.type)}>
-                    <p class="mt-1.5 text-[11.5px] leading-relaxed text-ink-faint">
+                    <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink-faint">
                       {errorHint(props.message.error?.type)}
                     </p>
                   </Show>
@@ -341,7 +369,7 @@ function AssistantMessage(props: {
           </Show>
 
           <Show when={!hasError() && (duration() || tokenSummary() || props.message.cost !== undefined)}>
-            <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-ink-ghost opacity-70 transition-opacity group-hover:opacity-100">
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-ink-ghost opacity-70 transition-opacity group-hover:opacity-100">
               <Show when={duration()}>
                 <span>{duration()}</span>
               </Show>
@@ -366,7 +394,7 @@ function AssistantMessage(props: {
 
 function EmptyAssistant(props: { working: boolean }) {
   return (
-    <div class="flex min-h-[28px] items-center gap-2 text-[12.5px] text-ink-faint">
+    <div class="flex min-h-[28px] items-center gap-2 text-[13.5px] text-ink-faint">
       <Show when={props.working} fallback={<span class="text-ink-ghost">No content</span>}>
         <span class="flex items-center gap-1">
           <span class="typing-dot" />
@@ -413,11 +441,11 @@ function CompactionMessage(props: { message: SessionMessage }) {
           <Scissors size={12.5} class={status() === "running" ? "animate-pulse-soft" : ""} />
         </span>
         <span class="min-w-0 flex-1">
-          <span class={`block text-[12px] font-medium ${status() === "failed" ? "text-red" : "text-ink-dim"}`}>
+          <span class={`block text-[13px] font-medium ${status() === "failed" ? "text-red" : "text-ink-dim"}`}>
             {label()}
           </span>
           <Show when={state().reason}>
-            <span class="block text-[10.5px] text-ink-faint">Reason: {titleCase(String(state().reason))}</span>
+            <span class="block text-[11.5px] text-ink-faint">Reason: {titleCase(String(state().reason))}</span>
           </Show>
         </span>
         <Show when={text()}>
@@ -476,11 +504,11 @@ function ShellMessage(props: { message: SessionMessage }) {
         <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-app-800 text-ink-faint">
           <SquareTerminal size={13} />
         </span>
-        <span class="shrink-0 text-[12px] font-medium text-ink-dim">Shell</span>
-        <span class="min-w-0 flex-1 truncate font-mono text-[11px] text-ink-faint">{command()}</span>
+        <span class="shrink-0 text-[13px] font-medium text-ink-dim">Shell</span>
+        <span class="min-w-0 flex-1 truncate font-mono text-[12px] text-ink-faint">{command()}</span>
         <Show when={exitCode() !== null}>
           <span
-            class={`rounded px-1.5 py-px font-mono text-[10px] ${
+            class={`rounded px-1.5 py-px font-mono text-[11px] ${
               exitCode() === 0 ? "border border-green/20 bg-green/10 text-green" : "border border-red/20 bg-red/10 text-red"
             }`}
           >
@@ -491,12 +519,12 @@ function ShellMessage(props: { message: SessionMessage }) {
       </button>
       <Show when={open()}>
         <div class="border-t border-line-soft/80 bg-app-950/40 p-3">
-          <pre class="whitespace-pre-wrap break-words font-mono text-[11.5px] text-ink-dim">
+          <pre class="whitespace-pre-wrap break-words font-mono text-[12.5px] text-ink-dim">
             <span class="select-none text-ink-ghost">$ </span>
             {command()}
           </pre>
           <Show when={output()}>
-            <pre class="mt-2 max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-soft bg-app-950/70 p-2.5 font-mono text-[11.5px] leading-relaxed text-ink-faint scrollbar-thin">
+            <pre class="mt-2 max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-soft bg-app-950/70 p-2.5 font-mono text-[12.5px] leading-relaxed text-ink-faint scrollbar-thin">
               {output()}
             </pre>
           </Show>
@@ -514,7 +542,7 @@ function SkillMessage(props: { message: SessionMessage }) {
     return typeof candidate === "string" ? candidate : "Skill";
   };
   return (
-    <div class="inline-flex items-center gap-2 rounded-full border border-line-soft bg-app-900/60 px-3 py-1.5 text-[11.5px] text-ink-faint">
+    <div class="inline-flex items-center gap-2 rounded-full border border-line-soft bg-app-900/60 px-3 py-1.5 text-[12.5px] text-ink-faint">
       <Wrench size={11.5} />
       Loaded skill <span class="font-medium text-ink-dim">{name()}</span>
     </div>
