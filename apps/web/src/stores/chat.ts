@@ -295,6 +295,57 @@ export async function sendCommand(
   }
 }
 
+export async function editPrompt(thread: ThreadDTO, messageId: string, rawText: string): Promise<boolean> {
+  const text = rawText.trim();
+  if (!text || chat.sending || thread.status === "working") return false;
+  if (!thread.sessionId) return false;
+
+  const index = chat.messages.findIndex((message) => message.id === messageId);
+  if (index === -1) return false;
+  const previousMessages = chat.messages;
+  const previousSessionId = thread.sessionId;
+  const localId = `local_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const optimistic: SessionMessage = {
+    id: localId,
+    type: "user",
+    text,
+    time: { created: Date.now() },
+  };
+
+  setChat({
+    sending: true,
+    error: null,
+    retry: null,
+    messages: [...previousMessages.slice(0, index), optimistic],
+  });
+
+  try {
+    const result = await api.editMessage(thread.id, messageId, { text });
+    upsertThreadLocal(result.thread);
+    setChat("sessionId", result.thread.sessionId ?? chat.sessionId);
+    await refreshMessages(result.thread);
+    return true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not edit message";
+    setChat({
+      sending: false,
+      error: message,
+      messages: previousMessages,
+      sessionId: previousSessionId,
+    });
+    toastError(error, "Could not edit message");
+    try {
+      const { thread: fresh } = await api.getThread(thread.id);
+      upsertThreadLocal(fresh);
+    } catch {
+      /* ignore */
+    }
+    return false;
+  } finally {
+    setChat("sending", false);
+  }
+}
+
 export async function stopThread(thread: ThreadDTO): Promise<void> {
   if (!thread.sessionId) return;
   try {

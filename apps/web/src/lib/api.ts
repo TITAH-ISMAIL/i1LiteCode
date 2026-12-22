@@ -183,6 +183,11 @@ export const api = {
       skills?: Array<{ id: string; name?: string }>;
     },
   ) => request<{ thread: ThreadDTO; message: unknown }>(`/api/threads/${id}/prompt`, { method: "POST", body: json(input) }),
+  editMessage: (id: string, messageId: string, input: { text: string }) =>
+    request<{ thread: ThreadDTO }>(
+      `/api/threads/${id}/messages/${encodeURIComponent(messageId)}/edit`,
+      { method: "POST", body: json(input) },
+    ),
   command: (id: string, input: { name: string; text: string; delivery?: "steer" | "queue" }) =>
     request<{ thread: ThreadDTO }>(`/api/threads/${id}/command`, { method: "POST", body: json(input) }),
   interrupt: (id: string) => request<{ thread: ThreadDTO }>(`/api/threads/${id}/interrupt`, { method: "POST" }),

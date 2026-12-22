@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import {
   commandSchema,
+  editMessageSchema,
   forkSchema,
   permissionReplySchema,
   promptSchema,
@@ -184,6 +185,46 @@ export async function registerThreadRoutes(app: FastifyInstance, ctx: AppContext
     });
     return { thread, message: inboxMessage };
   });
+
+  app.post<{ Params: { id: string; messageId: string } }>(
+    "/api/threads/:id/messages/:messageId/edit",
+    async (request) => {
+      const input = editMessageSchema.parse(request.body ?? {});
+      let thread = requireThread(ctx, request.params.id);
+      const oldSessionId = requireSession(thread);
+      if (thread.status === "working") {
+        throw new HttpError(409, "Stop the current run before editing a message");
+      }
+
+      // Fork the session up to (but not including) the edited message, then continue
+      // the same thread on the forked session with the edited prompt.
+      const forked = await gateway.forkSession(oldSessionId, request.params.messageId);
+      thread =
+        repo.updateThread(thread.id, {
+          sessionId: forked.id,
+          status: "working",
+          lastMessageAt: Date.now(),
+        }) ?? thread;
+      broadcastThreadUpdate(ctx, thread);
+
+      try {
+        await gateway.prompt(forked.id, { text: input.text });
+      } catch (error) {
+        const current = repo.getThread(thread.id);
+        if (current && current.sessionId === forked.id) {
+          const rolledBack = repo.updateThread(thread.id, {
+            sessionId: oldSessionId,
+            status: "interrupted",
+          });
+          if (rolledBack) broadcastThreadUpdate(ctx, rolledBack);
+        }
+        throw error;
+      }
+
+      const fresh = repo.getThread(thread.id) ?? thread;
+      return { thread: fresh };
+    },
+  );
 
   app.post<{ Params: { id: string } }>("/api/threads/:id/command", async (request) => {
     const input = commandSchema.parse(request.body ?? {});

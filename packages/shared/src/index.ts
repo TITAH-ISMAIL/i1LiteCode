@@ -305,6 +305,10 @@ export const promptSchema = z.object({
   skills: z.array(z.object({ id: z.string().min(1), name: z.string().optional() })).optional(),
 });
 
+export const editMessageSchema = z.object({
+  text: z.string().min(1).max(200_000),
+});
+
 export const commandSchema = z.object({
   name: z.string().min(1),
   text: z.string().max(200_000).default(""),
@@ -350,5 +354,6 @@ export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 export type CreateThreadInput = z.infer<typeof createThreadSchema>;
 export type UpdateThreadInput = z.infer<typeof updateThreadSchema>;
 export type PromptInput = z.infer<typeof promptSchema>;
+export type EditMessageInput = z.infer<typeof editMessageSchema>;
 export type CommandInput = z.infer<typeof commandSchema>;
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;

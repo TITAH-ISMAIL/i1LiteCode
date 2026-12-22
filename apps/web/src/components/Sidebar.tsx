@@ -577,11 +577,11 @@ export function Sidebar() {
           </Show>
         </div>
 
-        {/* Bottom-anchored thread list, matching i1LiteCode's sidebar rhythm */}
+        {/* Top-aligned thread list like T3 Code: working threads stay on top and settle below */}
         <div
           class={cn(
             "flex min-h-0 flex-1 flex-col overflow-hidden",
-            scopedThreads().length > 0 ? "justify-end" : "justify-center",
+            scopedThreads().length === 0 && "justify-center",
           )}
         >
           <div

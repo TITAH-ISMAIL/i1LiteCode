@@ -5,6 +5,9 @@ import {
   ChevronDown,
   Copy,
   GitFork,
+  LoaderCircle,
+  Pencil,
+  RotateCcw,
   Scissors,
   SquareTerminal,
   TriangleAlert,
@@ -13,6 +16,7 @@ import {
 import { api } from "../lib/api";
 import { formatCost, formatDuration, titleCase } from "../lib/format";
 import { projectForThread, selectThread, upsertThreadLocal } from "../stores/app";
+import { editPrompt } from "../stores/chat";
 import { toast, toastError } from "../stores/toasts";
 import { Markdown } from "./Markdown";
 import { ReasoningBlock } from "./ReasoningBlock";
@@ -81,9 +85,38 @@ function errorHint(type: string | undefined): string {
 function UserMessage(props: { message: SessionMessage; thread: ThreadDTO | null }) {
   const [forking, setForking] = createSignal(false);
   const [copied, setCopied] = createSignal(false);
+  const [editing, setEditing] = createSignal(false);
+  const [editDraft, setEditDraft] = createSignal("");
+  const [saving, setSaving] = createSignal(false);
   const text = () => props.message.text ?? "";
   const isLocal = () => props.message.id.startsWith("local_");
   const canFork = () => Boolean(props.thread?.sessionId) && !isLocal() && props.thread?.status !== "working";
+  const canEdit = () => canFork() && !saving();
+
+  const beginEdit = () => {
+    if (!canEdit()) return;
+    setEditDraft(text());
+    setEditing(true);
+  };
+
+  const cancelEdit = () => {
+    if (saving()) return;
+    setEditing(false);
+    setEditDraft("");
+  };
+
+  const saveEdit = async () => {
+    const thread = props.thread;
+    const next = editDraft().trim();
+    if (!thread || !canEdit() || !next || next === text().trim()) {
+      if (next === text().trim()) setEditing(false);
+      return;
+    }
+    setSaving(true);
+    const ok = await editPrompt(thread, props.message.id, next);
+    setSaving(false);
+    if (ok) setEditing(false);
+  };
 
   const handleCopy = async () => {
     await copyText(text());
@@ -109,10 +142,67 @@ function UserMessage(props: { message: SessionMessage; thread: ThreadDTO | null 
 
   return (
     <div class="group flex flex-col items-end gap-1" data-testid="user-message">
-      <div class="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-line bg-app-800/90 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
-        {text()}
-      </div>
-      <Show when={!isLocal()}>
+      <Show
+        when={editing()}
+        fallback={
+          <div class="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-line bg-app-800/90 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
+            {text()}
+          </div>
+        }
+      >
+        <div class="w-full max-w-[88%] rounded-2xl rounded-br-md border border-amber/30 bg-app-800/90 p-2 shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
+          <textarea
+            class="min-h-[76px] w-full resize-y rounded-xl bg-transparent px-1.5 py-1 text-[13.5px] leading-relaxed text-ink outline-none placeholder:text-ink-ghost"
+            value={editDraft()}
+            rows={3}
+            disabled={saving()}
+            aria-label="Edit message"
+            data-testid="edit-message-input"
+            onInput={(event) => setEditDraft(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                cancelEdit();
+              } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                void saveEdit();
+              }
+            }}
+            ref={(el) => {
+              queueMicrotask(() => {
+                el.focus();
+                el.setSelectionRange(el.value.length, el.value.length);
+              });
+            }}
+          />
+          <div class="mt-1.5 flex items-center justify-between gap-2 border-t border-line-soft/70 px-1 pt-2">
+            <span class="text-[10.5px] text-ink-ghost">Rewinds to this message and restarts from the edited prompt.</span>
+            <div class="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                class="flex h-7 items-center rounded-lg px-2 text-[11.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink disabled:opacity-40"
+                disabled={saving()}
+                onClick={cancelEdit}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="flex h-7 items-center gap-1.5 rounded-lg border border-amber/30 bg-amber/[0.12] px-2.5 text-[11.5px] font-medium text-amber transition hover:bg-amber/[0.2] disabled:opacity-40"
+                disabled={saving() || !editDraft().trim()}
+                onClick={() => void saveEdit()}
+                data-testid="edit-message-save"
+              >
+                <Show when={saving()} fallback={<RotateCcw size={11.5} />}>
+                  <LoaderCircle size={11.5} class="animate-spin" />
+                </Show>
+                {saving() ? "Restarting…" : "Save & restart"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </Show>
+      <Show when={!isLocal() && !editing()}>
         <div class="flex items-center gap-0.5 pr-1 opacity-60 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <button
             type="button"
@@ -125,6 +215,18 @@ function UserMessage(props: { message: SessionMessage; thread: ThreadDTO | null 
             </Show>
             Copy
           </button>
+          <Show when={canEdit()}>
+            <button
+              type="button"
+              class="flex h-6 items-center gap-1 rounded-md px-1.5 text-[10.5px] text-ink-faint transition hover:bg-white/5 hover:text-ink disabled:opacity-40"
+              title="Edit this message and restart from here"
+              onClick={beginEdit}
+              data-testid="edit-message-button"
+            >
+              <Pencil size={11.5} />
+              Edit
+            </button>
+          </Show>
           <Show when={canFork()}>
             <button
               type="button"
