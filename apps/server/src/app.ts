@@ -62,7 +62,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
     await app.register(fastifyStatic, {
       root: config.webDist,
       prefix: "/",
-      wildcard: false,
+      wildcard: true,
     });
     app.setNotFoundHandler((request, reply) => {
       if (request.url.startsWith("/api/")) {
